@@ -1,0 +1,47 @@
+name: RegioJet watch
+
+on:
+  schedule:
+    - cron: "4,19,34,49 * * * *"   # zaloha: obnovi sledovanie, ak by sa retaz prerusila
+  workflow_dispatch:                # rucne spustenie / retazenie dalsieho behu
+
+permissions:
+  contents: write                   # ulozenie state.json
+  actions: write                    # spustenie dalsieho behu
+
+concurrency:
+  group: regiojet-watch
+  cancel-in-progress: false         # dalsi beh pocka, kym skonci aktualny
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350            # GitHub dovoluje najviac 360
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - run: pip install requests
+
+      - name: Sleduj sedadla (kontrola kazdych 5 minut, ~5 h 40 min)
+        run: python regiojet_watch.py --loop 20400 300
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          DISCORD_MENTION: ${{ secrets.DISCORD_MENTION }}
+
+      - name: Uloz stav
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add state.json
+          git diff --cached --quiet || (git commit -m "update state" && git push)
+
+      - name: Spusti dalsi beh hned po tomto
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run watch.yml --repo "${{ github.repository }}"
