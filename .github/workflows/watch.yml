@@ -26,8 +26,8 @@ jobs:
 
       - run: pip install requests
 
-      - name: Sleduj sedadla (kontrola kazdych 5 minut, ~5 h 40 min)
-        run: python regiojet_watch.py --loop 20400 300
+      - name: Sleduj sedadla (kontrola kazde 2 minuty, ~5 h 40 min)
+        run: python regiojet_watch.py --loop 20400 120
         env:
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
           DISCORD_MENTION: ${{ secrets.DISCORD_MENTION }}
